@@ -526,6 +526,14 @@ if "chunks" in st.session_state:
 
             st.success("感謝您的回饋！")
 
+    if os.path.exists("feedback.csv"):
+        with open("feedback.csv", "rb") as file:
+            st.download_button(
+                label="下載使用者回饋紀錄",
+                data=file,
+                file_name="feedback.csv",
+                mime="text/csv"
+            )
 
 # ==========================================
 # 13. 系統說明
