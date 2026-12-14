@@ -378,9 +378,48 @@ if "chunks" in st.session_state:
 
 
 # ==========================================
-# 10. 顯示風險檢查結果
+# 10. 顯示風險檢查結果（含關鍵字 Highlight）
 # ==========================================
 
+import html
+import re
+
+
+# 將合約原文中的風險關鍵字標示顏色
+def highlight_keywords(content, keywords):
+
+    # 先將原文轉換成安全的 HTML 文字
+    safe_content = html.escape(content)
+
+    # 將較長的關鍵字排在前面，避免短關鍵字先被匹配
+    sorted_keywords = sorted(
+        keywords,
+        key=len,
+        reverse=True
+    )
+
+    # 建立關鍵字比對規則
+    pattern = re.compile(
+        "|".join(
+            re.escape(html.escape(word))
+            for word in sorted_keywords
+        )
+    )
+
+    # 將命中的關鍵字加上 Highlight 樣式
+    highlighted_content = pattern.sub(
+        lambda match:
+            f'<span style="background-color: #ffe08a; '
+            f'color: #8b0000; font-weight: bold; '
+            f'padding: 2px 4px; border-radius: 3px;">'
+            f'{match.group()}</span>',
+        safe_content
+    )
+
+    return highlighted_content
+
+
+# 顯示風險檢查結果
 if "risks" in st.session_state:
 
     st.header("三、自動風險檢索")
@@ -397,15 +436,27 @@ if "risks" in st.session_state:
                 f"第 {risk['number']} 段｜{risk['category']}"
             ):
 
+                # 顯示命中的風險關鍵字
                 st.write(
                     "相關關鍵字：",
                     "、".join(risk["keywords"])
                 )
 
+                # 顯示合約原文
                 st.write("合約原文：")
 
-                st.info(risk["content"])
+                # 將命中的關鍵字標示顏色
+                highlighted_content = highlight_keywords(
+                    risk["content"],
+                    risk["keywords"]
+                )
 
+                st.markdown(
+                    highlighted_content,
+                    unsafe_allow_html=True
+                )
+
+                # 顯示風險提醒
                 st.caption(
                     "此項目僅代表出現相關關鍵字，"
                     "不代表該條款必然違法或無效。"
